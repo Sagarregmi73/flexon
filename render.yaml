@@ -1,0 +1,58 @@
+services:
+  # -----------------------------
+  # Backend Service (Node/Express)
+  # -----------------------------
+  - type: web
+    name: flexon-server
+    runtime: node
+    region: oregon 
+    plan: free 
+    rootDirectory: server
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: REDIS_URI
+        fromService:
+          type: redis
+          name: flexon-redis
+          property: connectionString
+      - key: CLIENT_URL
+        fromService:
+          type: web
+          name: flexon-client
+          property: url
+      # User must provide these in the Render Dashboard
+      - key: POSTGRES_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+        generate: true
+
+  # -----------------------------
+  # Frontend Service (Next.js)
+  # -----------------------------
+  - type: web
+    name: flexon-client
+    runtime: node
+    region: oregon
+    plan: free
+    rootDirectory: client
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: flexon-server
+          property: url
+
+  # -----------------------------
+  # Redis Service
+  # -----------------------------
+  - type: redis
+    name: flexon-redis
+    region: oregon
+    plan: free # Note: Redis free tier is ephemeral (data lost on restart)
+    ipAllowList: [] # Access internal only
